@@ -1,6 +1,6 @@
-As long as you are able to read this page, Tab Wrangler is NOT for sale nor is it looking to be monetized. Offers are sent periodically to purchase the extension with what 100% of the time appears to be nefarious intentions of collecting user data.
+As long as you are able to read this page, Tab Wrangler is NOT for sale nor is it looking to be monetized. Offers are sent periodically to purchase the extension or to monetize it with what 100% of the time appears to be nefarious intentions of collecting user data.
 
-The following is a non-exhaustive list of buyout offers from those nefarious buyers:
+The following is a non-exhaustive list of nefarious offers:
 
 * [Limitless Media Extensions](#limitless-media-extensions) - 2023-11-11
 * [Chrome Extensions UK](#chrome-extensions-uk) - 2022-06-14
