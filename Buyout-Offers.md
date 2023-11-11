@@ -2,6 +2,9 @@ As long as you are able to read this page, Tab Wrangler is not for sale. Offers 
 
 The following is a non-exhaustive list of buyout offers from questionable buyers:
 
+* [Limitless Media Extensions] - 2023-11-11
+
+[Limitless Media Extensions]
 ```
 Limitless Media Extensions <contact@extensionslimitlessmedia.com>
 Nov 11, 2023
