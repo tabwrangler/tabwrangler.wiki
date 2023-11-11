@@ -4,7 +4,7 @@ The following is a non-exhaustive list of buyout offers from questionable buyers
 
 * [Limitless Media Extensions](#limitless-media-extensions) - 2023-11-11
 
-### Limitless Media Extensions
+#### Limitless Media Extensions
 ```
 Limitless Media Extensions <contact@extensionslimitlessmedia.com>
 Nov 11, 2023
