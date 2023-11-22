@@ -3,7 +3,7 @@ As long as you are able to read this page, Tab Wrangler is NOT for sale nor is i
 The following is a non-exhaustive list of the nefarious offers:
 
 * [Limitless Media Extensions](#limitless-media-extensions) - 2023-11-11
-* [Buy Extension Chrome] - 2023-08-02
+* [Buy Extension Chrome](#buy-extension-chrome) - 2023-08-02
 * [Chrome Extensions UK](#chrome-extensions-uk) - 2022-06-14
 
 #### Limitless Media Extensions
