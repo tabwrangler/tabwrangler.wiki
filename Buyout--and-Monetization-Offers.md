@@ -3,6 +3,7 @@ As long as you are able to read this page, Tab Wrangler is NOT for sale nor is i
 The following is a non-exhaustive list of the nefarious offers:
 
 * [Limitless Media Extensions](#limitless-media-extensions) - 2023-11-11
+* [Buy Extension Chrome] - 2023-08-02
 * [Chrome Extensions UK](#chrome-extensions-uk) - 2022-06-14
 
 #### Limitless Media Extensions
@@ -23,6 +24,23 @@ Thank you
 ----------------
 Best regards
 http://extensionslimitlessmedia.com/
+```
+
+#### Buy Extension Chrome
+```
+happybotday0912@gmail.com
+2023-08-02
+
+https:// chrome. google. com/webstore/detail/tab-wrangler/egnjhciaieeiiohknchakcodbpgjnchh
+
+Hi, I'm a chrome, firefox extension seller.
+I found your extension at the store, and want to buy it.
+If you intend to sell it let me know its price.
+Or you can reply to this email and I will give you my price.
+After agreeing on the price, we can trade through (escrow. com). A large intermediary website in the United States.
+So don't worry about scams.
+You can transfer ownership of the extension through the google support link, so your google account will still not be lost after the sale.
+Hope you will reply to my email
 ```
 
 #### Chrome Extensions UK
