@@ -2,9 +2,31 @@ As long as you are able to read this page, Tab Wrangler is NOT for sale nor is i
 
 The following is a non-exhaustive list of the nefarious offers:
 
+* [CodeZone VC](#codezone-vs) - 2024-03-18
 * [Limitless Media Extensions](#limitless-media-extensions) - 2023-11-11
 * [Buy Extension Chrome](#buy-extension-chrome) - 2023-08-02
 * [Chrome Extensions UK](#chrome-extensions-uk) - 2022-06-14
+
+#### CodeZone VC
+```
+Ivan Kirov <ivan@codezonevc.com>
+
+ear Developer,
+
+My name is Ivan Kirov and I work for CodeZone VC. We are a software and asset management company that is acquiring different types of software programs. A significant part of our portfolio are browser extensions, which we use to cross market our products as well as analyse browsing habits.
+I came across your "Tab Wrangler" Extension in the Chrome Web Store and was wondering whether you are interested in selling it. I have noticed that it fits with our portfolio requirements and I would like to make you an offer for it.
+We are open to offer you a good and fair price for the work you've put in. If this sounds interesting to you we can start talking about certain information we need to evaluate the asset.
+
+Looking forward to hearing from you
+Best regards,
+
+Ivan Kirov
+Acquisitions Department
+M: +359897665188 | E: ivan@codezonevc.com
+
+CodeZone VC
+- technology drives hearts & minds -
+```
 
 #### Limitless Media Extensions
 ```
