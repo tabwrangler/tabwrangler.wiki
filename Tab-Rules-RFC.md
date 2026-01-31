@@ -1,5 +1,3 @@
-# Tab Rules Proposal
-
 - **Status**: Brainstorming / RFC
 - **Target Version**: Tab Wrangler 8.0
 - **Related Issues**: #358, #278, #533, #469, #351
