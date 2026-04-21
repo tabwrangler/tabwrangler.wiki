@@ -1,6 +1,3 @@
-- **Status**: Brainstorming / RFC
-- **Target Version**: v9
-
 ## Executive Summary
 
 This proposal consolidates Tab Wrangler's tab management logic into a unified **"Tab Rules"** framework. Instead of scattered settings (whitelist, audio lock, group lock, timeout), users would configure rules that determine when and how tabs are managed.
@@ -87,7 +84,7 @@ RULE: <name>
   timeout: 4 hours  # Long timeout = stays open longer
 
 # Default behavior
-- name: "Default"
+- name: "All other tabs"
   when: always
   then: close
   timeout: 30 minutes
@@ -141,8 +138,9 @@ Tab: github.com/search (not playing audio)
 | `title` | string/pattern/regex | `"*- YouTube"` or `"/Meeting.*\\|.*Teams/"` |
 | `pinned` | boolean | `true` |
 | `audible` | boolean | `true` (playing audio) |
-| `groupId` | number/name | `"Research"` |
-| `inactive` | duration | `> 30 minutes` |
+| `groupId` | boolean/number/name | `true` (in any group), `"Research"` (by name), `42` (by ID) |
+
+> **Implementation note (`groupId`):** Chrome represents "not in a group" using the constant `chrome.tabGroups.TAB_GROUP_ID_NONE` (value: `-1`; [docs](https://developer.chrome.com/docs/extensions/reference/api/tabGroups#property-TAB_GROUP_ID_NONE)). So `groupId: true` maps to `tab.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE` and `groupId: false` maps to `tab.groupId === chrome.tabGroups.TAB_GROUP_ID_NONE`. Use the named constant in code, never the raw `-1`.
 
 **Pattern matching:**
 - Simple wildcards: `*` matches any characters (e.g., `"*.google.com"`)
@@ -164,7 +162,6 @@ Tab: github.com/search (not playing audio)
 # AND (all must match)
 when:
   url.hostname: "slack.com"
-  inactive: "> 1 hour"
   audible: false
 
 # OR (any can match)
@@ -174,20 +171,15 @@ when:
     - url.hostname: "outlook.office.com"
 ```
 
-**Open Question**: How complex should conditions be? Deep nesting adds power but hurts UX.
-
 ### 4. Actions
 
 | Action | Description |
 |--------|-------------|
 | `lock` | Never close this tab |
 | `close` | Close after timeout (or immediately if timeout: 0) |
-| `ignore` | Skip this tab, continue to next rule |
 
-**Potential future actions:**
-- `move_to_group` - Organize tabs automatically
-- `pin` / `unpin`
-- `mute`
+Each rule also has an **`enabled`** flag (default: `true`). Disabled rules are skipped during evaluation, as if they didn't exist. This lets users temporarily suspend a rule without deleting it.
+
 
 ### 5. Action Modifiers
 
@@ -196,7 +188,6 @@ when:
 | `timeout` | `close` | How long to wait before closing |
 | `save_to_corral` | `close` | Whether to save to corral (default: `true`). Set to `false` to delete without saving. |
 | `max_matching` | `lock`, `close` | Only apply this rule to up to N matching tabs. Additional matches fall through to subsequent rules. For `lock`, keeps most recently active tabs; for `close`, closes oldest inactive first. |
-| `pressure` | `close` | Whether tab pressure affects this rule's timeout |
 
 ---
 
@@ -224,7 +215,7 @@ rule_sets:
         then: close
         timeout: 5 minutes
 
-      - name: "Close all quickly"
+      - name: "All other tabs"
         when: always
         then: close
         timeout: 15 minutes
@@ -249,7 +240,7 @@ rule_sets:
         when: { audible: true }
         then: lock
 
-      - name: "Close after 30min"
+      - name: "All other tabs"
         when: always
         then: close
         timeout: 30 minutes
@@ -260,6 +251,7 @@ rule_sets:
 | Property | Required | Description |
 |----------|----------|-------------|
 | `name` | Yes | Display name for the rule set |
+| `enabled` | No | Whether this rule set participates in evaluation. Default: `true`. Disabled rule sets are skipped entirely. |
 | `condition` | Yes | When this rule set is active (e.g., `always`, `tabs.count > 50`) |
 | `min_tabs` | No | Minimum tabs to keep open (won't close below this). Default: 1 |
 | `rules` | Yes | List of rules to evaluate when this set is active |
@@ -296,6 +288,10 @@ This is consistent: first-match at both levels.
 - **Composable**: same mechanism handles pressure, time, and future conditions
 - **Understandable**: "When X is true, use these rules"
 - **Extensible**: easy to add new condition types later
+
+### Known Limitation: Combining Independent Conditions
+
+Because only one rule set is active at a time, scenarios that combine two independent conditions — such as "high pressure on weekdays" vs. "high pressure on weekends" — require duplicating rules across separate rule sets. For most users this is rare: rule sets are configured infrequently and the number of combinations stays small. If duplication becomes a real pain point, compound rule set conditions (e.g. `tabs.count > 50 AND time.dayOfWeek in [Mon-Fri]`) are the natural path forward, but are not in scope for v1.
 
 ---
 
@@ -361,63 +357,35 @@ Tab State
 
 ### Rule Sets View
 
-The UI shows rule sets as the top-level concept. Each rule set contains rules.
-
-```
-┌─────────────────────────────────────────────────────────┐
-│  Tab Rules                                               │
-│  Rule sets are checked top-to-bottom.                    │
-│  First matching set is used.                             │
-├─────────────────────────────────────────────────────────┤
-│                                                          │
-│  ┌────────────────────────────────────────────────────┐ │
-│  │ ↕ 📁 High Pressure                    [Edit] [Delete] │
-│  │      When: More than 50 tabs open                   │ │
-│  │      3 rules                                        │ │
-│  ├────────────────────────────────────────────────────┤ │
-│  │ ↕ 📁 Weekend                          [Edit] [Delete] │
-│  │      When: Saturday or Sunday                       │ │
-│  │      1 rule                                         │ │
-│  ├────────────────────────────────────────────────────┤ │
-│  │ ↕ 📁 Normal ✓ ACTIVE                  [Edit] [Delete] │
-│  │      When: Always                                   │ │
-│  │      5 rules                                        │ │
-│  └────────────────────────────────────────────────────┘ │
-│                                                          │
-│  [+ Add Rule Set]              [Restore Defaults]        │
-│                                                          │
-└─────────────────────────────────────────────────────────┘
-```
-
-**Expanded rule set view (when editing):**
-
-```
-┌─────────────────────────────────────────────────────────┐
-│  ← Back to Rule Sets                                     │
-│                                                          │
-│  📁 Normal                                               │
-│  When: Always                           [Edit Condition] │
-│  Minimum tabs to keep: [5]                               │
-├─────────────────────────────────────────────────────────┤
-│  Rules (checked top-to-bottom, first match wins):        │
-│  ┌────────────────────────────────────────────────────┐ │
-│  │ ↕ 1. 🔒 Lock pinned tabs              [Edit] [Delete] │
-│  │ ↕ 2. 🔒 Lock audio tabs               [Edit] [Delete] │
-│  │ ↕ 3. 🔒 Lock: github.com, figma.com   [Edit] [Delete] │
-│  │ ↕ 4. ⏱️ Close searches after 10min    [Edit] [Delete] │
-│  │ ↕ 5. ⏱️ Close all tabs after 30min    [Edit] [Delete] │
-│  └────────────────────────────────────────────────────┘ │
-│                                                          │
-│  [+ Add Rule]                                            │
-└─────────────────────────────────────────────────────────┘
-```
-
 **Key UX elements:**
 - Rule sets shown at top level with condition summary
 - "ACTIVE" indicator shows which rule set is currently in use
+- Toggle on each rule set enables/disables it without deleting it
 - Drill down into a rule set to see/edit its rules
 - Drag handles (↕) for reordering at both levels
 - Icons indicate action (🔒 lock, ⏱️ close)
+
+**Inactive warning — all rule sets disabled or deleted:**
+
+When no rule set is enabled, a banner appears at the top of the rule sets view:
+
+```
+┌─────────────────────────────────────────────────────────┐
+│  ⚠️  Tab Wrangler is inactive.                           │
+│  No rule sets are enabled. Tabs will not be closed.     │
+└─────────────────────────────────────────────────────────┘
+```
+
+**Inactive warning — active rule set has no enabled rules:**
+
+When the active rule set exists but all its rules are disabled, a banner appears inside that rule set's view:
+
+```
+┌─────────────────────────────────────────────────────────┐
+│  ⚠️  This rule set has no enabled rules.                 │
+│  Tabs will not be closed or locked while it is active.  │
+└─────────────────────────────────────────────────────────┘
+```
 
 ### Default Rule Sets
 
@@ -438,7 +406,7 @@ rule_sets:
         when: { audible: true }
         then: lock
 
-      - name: "Close inactive tabs"
+      - name: "All other tabs"
         when: always
         then: close
         timeout: 20 minutes
@@ -462,59 +430,24 @@ Users who want tab pressure or weekend mode can add additional rule sets above "
 └─────────────────────────────────────────────────────────┘
 ```
 
-### Rule Editor
+### "All other tabs" Rule
+
+Every rule set should end with an **"All other tabs"** rule (`when: always`) so that every tab has a defined outcome. Tabs that match no rule in the active rule set are left open with no countdown — which is almost never what the user wants.
+
+**Guardrails:**
+- When a new rule set is created, it is pre-populated with a default "All other tabs" rule at the bottom (action: close, timeout: 30 minutes). The user can edit or delete it.
+- If the "All other tabs" rule is deleted, the rule list shows a prompt in its place:
 
 ```
-┌─────────────────────────────────────────────────────────┐
-│  Edit Rule: "Close old search tabs quickly"              │
-├─────────────────────────────────────────────────────────┤
-│                                                          │
-│  When ALL of these match:                                │
-│  ┌────────────────────────────────────────────────────┐ │
-│  │ [URL hostname ▼] [contains ▼] [google.com      ]  X │ │
-│  │ [URL path     ▼] [starts with▼] [/search       ]  X │ │
-│  │ [+ Add condition]                                   │ │
-│  └────────────────────────────────────────────────────┘ │
-│                                                          │
-│  Then: [Close tab ▼]                                     │
-│                                                          │
-│  Timeout: [====●=====] 15 minutes                        │
-│                                                          │
-│  [Cancel]                              [Save Rule]       │
-└─────────────────────────────────────────────────────────┘
+┌────────────────────────────────────────────────────┐
+│  Tabs not matched by any rule above will be left   │
+│  open with no countdown.                           │
+│                              [+ Add "All other tabs" rule] │
+└────────────────────────────────────────────────────┘
 ```
 
-### Transparency & Debugging
-
-Users should be able to understand why tabs are/aren't being closed:
-
-**Option A: Badge/indicator per tab**
-- Show which rule matched (or "locked" if locked)
-- Countdown timer visible
-
-**Option B: "Why?" panel**
-```
-Tab: "React Documentation"
-URL: https://react.dev/reference
-Status: Locked
-Reason: Matches rule "Lock documentation" (rule #3)
-```
-
-**Option C: Rule hit counters**
-```
-Rules:
-  1. Lock audio tabs        (matched 5 times today)
-  2. Lock github.com        (matched 23 times today)
-  3. Close after 30min      (closed 47 tabs today)
-```
-
-**Option D: Test mode**
-```
-Test URL: [https://stackoverflow.com/questions/123]
-Result: Rule set "Normal" is active
-        Would match rule "Disposable Q&A sites"
-        → Close after 10 minutes
-```
+- The button pre-fills the rule editor with `when: always, then: close, timeout: 30 minutes` — one click to add, still fully editable before saving.
+- The rule is a normal rule internally; it receives no special treatment beyond being the default starting point.
 
 ---
 
@@ -526,7 +459,7 @@ Result: Rule set "Normal" is active
 |-----------------|----------------|
 | Auto-lock pinned | `when: pinned → lock` |
 | Auto-lock audible | `when: audible → lock` |
-| Auto-lock grouped | `when: groupId exists → lock` |
+| Auto-lock grouped | `when: groupId: true → lock` |
 | URL whitelist | `when: url matches X → lock` |
 | Timeout: 30min | `when: always → close (30min)` |
 
@@ -545,45 +478,6 @@ Result: Rule set "Normal" is active
 
 ---
 
-## Implementation Phases
-
-### Phase 1: Foundation
-- [ ] Define rule set and rule schema (TypeScript types)
-- [ ] Build rule set selection engine (condition evaluation)
-- [ ] Build rule evaluation engine (first-match within set)
-- [ ] Storage schema design
-- [ ] Migration logic from current settings
-
-### Phase 2: Basic UI
-- [ ] Rule sets list view
-- [ ] Drill-down into rule set to see rules
-- [ ] Add/edit/delete rule sets
-- [ ] Add/edit/delete rules within a set
-- [ ] Drag-and-drop reordering (both levels)
-- [ ] Default rule set on fresh install
-- [ ] "Restore defaults" button
-
-### Phase 3: Rule Set Conditions
-- [ ] `always` condition (default/fallback)
-- [ ] `tabs.count` condition (tab pressure)
-- [ ] `time.dayOfWeek` condition (weekend mode)
-- [ ] `time.hour` condition (work hours)
-- [ ] "ACTIVE" indicator showing current rule set
-
-### Phase 4: Import/Export & Migration
-- [ ] Export rule sets to JSON
-- [ ] Import rule sets from JSON
-- [ ] Migrate existing users' settings to rule sets
-- [ ] Migration wizard/summary
-
-### Phase 5: Polish & Debugging
-- [ ] Rule debugging/transparency tools
-- [ ] "Why was this closed?" feature
-- [ ] "Test a URL" preview (shows which rule set + rule would match)
-- [ ] Rule/rule set hit counters
-
----
-
 ## Open Questions
 
 ### Decided
@@ -592,25 +486,28 @@ Result: Rule set "Normal" is active
 
 2. **Simple vs. Advanced mode**: ~~Two-tier UI with progressive disclosure?~~ → **One mode only**. No hidden "simple" mode. Rules are the primary interface. Reduces implementation complexity, forces cleaner UX design, and avoids the "can users switch back?" problem entirely.
 
-3. **Default rules**: Fresh installs get a set of default rules pre-configured. These are regular rules (not special-cased internally) that users can edit or delete. The defaults should include a catch-all "close after X minutes" rule at the bottom.
+3. **Default rules**: Fresh installs get a set of default rules pre-configured. These are regular rules (not special-cased internally) that users can edit or delete. The defaults should include an "All other tabs" rule at the bottom of each rule set.
 
-4. **"No rule matches" behavior**: If a user deletes all rule sets, tabs are left alone (not closed). This is the user's choice. A "Restore defaults" button provides a recovery path.
+4. **"No rule matches" behavior**: Tab Wrangler leaves the tab alone in two cases: (a) the user has deleted all rule sets, or (b) a tab does not match any rule within the active rule set. In both cases the tab stays open indefinitely and shows no countdown in the Lock Tab view. Rule sets are hard boundaries — there is no fall-through from one rule set to the next. This is intentional: each rule set fully owns the behavior of all tabs while it is active.
 
 5. **Rule sets with conditions**: Tab pressure, scheduling, and other contextual behaviors are implemented as rule sets with conditions (e.g., `tabs.count > 50`, `time.dayOfWeek in [Sat, Sun]`). This unifies three concepts (pressure, schedule, rules) into one: rule sets. First matching rule set is used, then first matching rule within that set.
 
+6. **Enabled/disabled toggles**: Both rule sets and individual rules have an `enabled` flag. Disabled rule sets are skipped during rule set selection; disabled rules are skipped during rule evaluation. It is valid for all rule sets or all rules to be disabled — Tab Wrangler simply does nothing. The UI surfaces this explicitly with a warning banner in both cases so the user is never silently unprotected without realizing it.
+
+7. **Time granularity**: ~~Just day-of-week and hour, or more complex?~~ → **Day-of-week and hour for v1.** Covers all requested features (#533 weekend mode, work hours). Cron-like scheduling is speculative and not worth the UX cost.
+
+8. **Rule condition complexity**: ~~Allow nested AND/OR within rules, or keep flat?~~ → **Flat AND + one-level OR for v1.** Multiple keys in `when` express AND; `any:` expresses OR. Deep nesting would require a tree editor UI with significant implementation cost and covers cases almost no user will need.
+
 ### Critical (must answer before implementation)
+
+9. **Timer behavior on rule set switch**: ~~Should timers reset or evaluate immediately when a rule set changes?~~ → **Clamp, don't reset**. When a rule set switches and a tab's new matching rule has a different timeout, the tab's remaining time is clamped to the new timeout — but never extended beyond it. Formally: `timeRemaining = min(timeRemaining, newTimeout)`. This means:
+   - Pressure increases (timeout shrinks): remaining time is capped at the shorter timeout. Tabs close sooner.
+   - Pressure decreases (timeout grows): remaining time is unchanged, since it is already below the larger timeout. Tabs continue counting down from where they were — no timer laundering.
+   - Example: tab has 50m remaining → pressure rule sets timeout to 10m → clamped to 10m. Pressure eases, timeout returns to 50m → tab has ~8m remaining → clamped to min(8, 50) = 8m (no change).
 
 ### Important (should answer before implementation)
 
-6. **Tab count scope for rule set conditions**: Per-window (`tabs.countInWindow`) or global (`tabs.count`) or both?
-7. **Resume behavior**: When a rule set condition starts matching (e.g., Monday morning after weekend mode), should timers reset or evaluate immediately?
-
-### Deferrable (can decide during implementation)
-
-9. **Time granularity**: Just day-of-week and hour, or more complex (date ranges, cron-like)?
-10. **Rule condition complexity**: Allow nested AND/OR within rules, or keep flat?
-11. **Future actions**: Should we design for pin/mute/move actions now?
-12. **Compound rule set conditions**: Allow AND/OR in rule set conditions (e.g., "weekend AND tabs > 100")?
+10. **Tab count scope for rule set conditions**: Per-window (`tabs.countInWindow`) or global (`tabs.count`) or both?
 
 ---
 
@@ -634,7 +531,7 @@ rule_sets:
         when: { audible: true }
         then: lock
 
-      - name: "Default close"
+      - name: "All other tabs"
         when: always
         then: close
         timeout: 30 minutes
@@ -661,7 +558,7 @@ rule_sets:
         max_matching: 5  # 6th+ GitHub tab falls through
 
       # Close excess GitHub tabs (and everything else)
-      - name: "Close all tabs"
+      - name: "All other tabs"
         when: always
         then: close
         timeout: 30 minutes
@@ -695,7 +592,7 @@ rule_sets:
         timeout: 2 minutes
         save_to_corral: false  # Just delete, don't save
 
-      - name: "Close other tabs"
+      - name: "All other tabs"
         when: always
         then: close
         timeout: 30 minutes
@@ -759,7 +656,7 @@ rule_sets:
         when: { pinned: true }
         then: lock
 
-      - name: "Close after 30min"
+      - name: "All other tabs"
         when: always
         then: close
         timeout: 30 minutes
@@ -784,7 +681,7 @@ rule_sets:
         then: close
         timeout: 5 minutes
 
-      - name: "Close all fast"
+      - name: "All other tabs"
         when: always
         then: close
         timeout: 10 minutes
@@ -797,7 +694,7 @@ rule_sets:
         when: { pinned: true }
         then: lock
 
-      - name: "Close after 30min"
+      - name: "All other tabs"
         when: always
         then: close
         timeout: 30 minutes
@@ -823,7 +720,7 @@ rule_sets:
         then: close
         timeout: 2 minutes
 
-      - name: "Close everything fast"
+      - name: "All other tabs"
         when: always
         then: close
         timeout: 5 minutes
@@ -853,7 +750,7 @@ rule_sets:
         then: close
         timeout: 10 minutes
 
-      - name: "Close all"
+      - name: "All other tabs"
         when: always
         then: close
         timeout: 15 minutes
@@ -897,7 +794,7 @@ rule_sets:
         then: close
         timeout: 2 hours
 
-      - name: "Default"
+      - name: "All other tabs"
         when: always
         then: close
         timeout: 45 minutes
