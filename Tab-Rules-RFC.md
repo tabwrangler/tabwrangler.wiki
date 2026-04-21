@@ -418,16 +418,6 @@ Users who want tab pressure or weekend mode can add additional rule sets above "
 - **Append**: Add defaults to end of existing rule sets
 - **Replace**: Delete all rule sets and start fresh with defaults
 
-**Empty state:**
-```
-┌─────────────────────────────────────────────────────────┐
-│  No rule sets configured. Tabs will not be               │
-│  automatically closed or locked.                         │
-│                                                          │
-│  [+ Add Rule Set]              [Restore Defaults]        │
-└─────────────────────────────────────────────────────────┘
-```
-
 ### "All other tabs" Rule
 
 Every rule set should end with an **"All other tabs"** rule (`when: always`) so that every tab has a defined outcome. Tabs that match no rule in the active rule set are left open with no countdown — which is almost never what the user wants.
@@ -435,16 +425,7 @@ Every rule set should end with an **"All other tabs"** rule (`when: always`) so 
 **Guardrails:**
 - When a new rule set is created, it is pre-populated with a default "All other tabs" rule at the bottom (action: close, timeout: 30 minutes). The user can edit or delete it.
 - If the "All other tabs" rule is deleted, the rule list shows a prompt in its place:
-
-```
-┌────────────────────────────────────────────────────┐
-│  Tabs not matched by any rule above will be left   │
-│  open with no countdown.                           │
-│                              [+ Add "All other tabs" rule] │
-└────────────────────────────────────────────────────┘
-```
-
-- The button pre-fills the rule editor with `when: always, then: close, timeout: 30 minutes` — one click to add, still fully editable before saving.
+- A button pre-fills the rule editor with `when: always, then: close, timeout: 30 minutes` — one click to add, still fully editable before saving.
 - The rule is a normal rule internally; it receives no special treatment beyond being the default starting point.
 
 ---
