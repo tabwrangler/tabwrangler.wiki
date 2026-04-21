@@ -1,5 +1,3 @@
-## Executive Summary
-
 This proposal consolidates Tab Wrangler's tab management logic into a unified **"Tab Rules"** framework. Instead of scattered settings (whitelist, audio lock, group lock, timeout), users would configure rules that determine when and how tabs are managed.
 
 The goal is to enable powerful customization while maintaining a simple default experience.
