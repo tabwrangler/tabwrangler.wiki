@@ -75,7 +75,7 @@ Tab: github.com/search (not playing audio)
 ```
 
 **Why first-match?**
-- Simple mental model familiar from email filters, firewalls, IFTTT
+- Familiar mental model from email filters, firewalls, IFTTT
 - Predictable - order is explicit and visible in the UI
 - No ambiguity about "which rule won" - easy to debug
 - No conflict resolution needed (lock vs. close is decided by whichever comes first)
@@ -98,7 +98,7 @@ Tab: github.com/search (not playing audio)
 > **Implementation note (`groupId`):** Chrome represents "not in a group" using the constant `chrome.tabGroups.TAB_GROUP_ID_NONE` (value: `-1`; [docs](https://developer.chrome.com/docs/extensions/reference/api/tabGroups#property-TAB_GROUP_ID_NONE)). So `groupId: true` maps to `tab.groupId !== chrome.tabGroups.TAB_GROUP_ID_NONE` and `groupId: false` maps to `tab.groupId === chrome.tabGroups.TAB_GROUP_ID_NONE`. Use the named constant in code, never the raw `-1`.
 
 **Pattern matching:**
-- Simple wildcards: `*` matches any characters (e.g., `"*.google.com"`)
+- Wildcards: `*` matches any characters (e.g., `"*.google.com"`)
 - Regex: Wrap in `/` for full regex support (e.g., `"/^https://.*\\.google\\.com/search/"`)
 - Exact match: Plain string with no wildcards
 
@@ -451,7 +451,7 @@ Every rule set should end with an **"All other tabs"** rule (`when: always`) so 
 
 ### Minimal Config (like current TW)
 
-One rule set, simple rules:
+One rule set:
 
 ```yaml
 rule_sets:
