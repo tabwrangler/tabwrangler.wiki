@@ -12,25 +12,6 @@ A rules engine where:
 
 ---
 
-## Related Issues & Feature Requests
-
-| Issue | Request | How Rules Address It |
-|-------|---------|---------------------|
-| #87 | Lock specific sites, close everything else | Lock rules for specific sites + catch-all close rule |
-| #220 | Regex filter + delete without saving | Regex in `when` conditions + `save_to_corral: false` modifier |
-| #221 | Limit tabs per auto-lock pattern | `max_matching` modifier on rules |
-| #255 | Custom timers for certain URLs | Each rule has its own `timeout` |
-| #278 | Tab pressure / dynamic timeouts | Rule set with `tabs.count` condition |
-| #303 | Blocklist mode (only close specific sites) | Catch-all `lock` rule at bottom inverts behavior |
-| #351 | Match by title pattern | Title as matchable condition |
-| #358 | Unified rules framework | Core proposal |
-| #469 | Close priority list | Deferred - use different timeouts instead |
-| #533 | Auto-freeze on weekends | Rule set with `time.dayOfWeek` condition |
-
----
-
-## Design Space
-
 ### 1. Rule Structure
 
 A rule consists of:
