@@ -81,17 +81,6 @@ Tab: github.com/search (not playing audio)
 - No conflict resolution needed (lock vs. close is decided by whichever comes first)
 - Easy to explain in a tooltip
 
-**Rejected alternatives:**
-- *Most-specific wins*: "Most specific" is ambiguous and hard to communicate
-- *Priority numbers*: Extra configuration burden, priority inflation over time
-- *All rules apply*: Conflict resolution is complex and surprising
-
-**UX requirements:**
-- Drag-and-drop rule reordering (order matters!)
-- Visual indication of which rule matched each tab
-- "Test a URL" feature to preview which rule would match
-- Consider warning if a broad rule might shadow more specific ones below it
-
 ### 3. Conditions
 
 #### Tab Properties
