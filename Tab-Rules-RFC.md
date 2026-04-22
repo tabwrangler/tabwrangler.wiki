@@ -1,19 +1,6 @@
 This proposal consolidates Tab Wrangler's tab management logic into a unified **"Tab Rules"** framework. Instead of scattered settings (whitelist, audio lock, group lock, timeout), users would configure rules that determine when and how tabs are managed.
 
-The goal is to enable powerful customization while maintaining a simple default experience.
-
 ---
-
-## Motivation
-
-### Current Pain Points
-
-1. **Fragmented settings** - Lock conditions are spread across multiple toggles and a whitelist
-2. **No per-site timeouts** - All tabs share one global timeout (#358)
-3. **Static behavior** - Timeout doesn't adapt to browsing patterns (#278)
-4. **No scheduling** - Can't pause on weekends or outside work hours (#533)
-5. **No close prioritization** - Can't mark "disposable" tabs to close first (#469)
-6. **Limited matching** - Only URL patterns, no title matching (#351)
 
 ### Vision
 
