@@ -310,14 +310,6 @@ Tab State
 
 ### Rule Sets View
 
-**Key UX elements:**
-- Rule sets shown at top level with condition summary
-- "ACTIVE" indicator shows which rule set is currently in use
-- Toggle on each rule set enables/disables it without deleting it
-- Drill down into a rule set to see/edit its rules
-- Drag handles (↕) for reordering at both levels
-- Icons indicate action (🔒 lock, ⏱️ close)
-
 **Inactive warning — all rule sets disabled or deleted:**
 
 When no rule set is enabled, a banner appears at the top of the rule sets view:
