@@ -58,8 +58,6 @@ RULE: <name>
 
 ### 2. Rule Evaluation Model
 
-**Decision: First-Match Wins**
-
 Rules are evaluated top-to-bottom. The first rule that matches determines the outcome. Evaluation stops.
 
 ```
@@ -79,7 +77,7 @@ Tab: github.com/search (not playing audio)
 - Predictable - order is explicit and visible in the UI
 - No ambiguity about "which rule won" - easy to debug
 - No conflict resolution needed (lock vs. close is decided by whichever comes first)
-- Easy to explain in a tooltip
+- Explainable in a tooltip
 
 ### 3. Conditions
 
